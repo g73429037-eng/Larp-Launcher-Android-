@@ -1,4 +1,4 @@
-# Aplica a marca Egzodz Launcher no codigo do LeviLauncher (versoes 1.6.x e 1.7.x).
+# Aplica a marca Larp Launcher no codigo do LeviLauncher (versoes 1.6.x e 1.7.x).
 # Rodar na raiz do repositorio. Precisa do arquivo 254.jpg na raiz.
 import re, glob, os
 from PIL import Image
@@ -12,8 +12,8 @@ img = Image.open('254.jpg').convert('RGB')
 
 # nome
 for f in glob.glob(R + '/values*/strings.xml'):
-    wr(f, rd(f).replace('>LeviLauncher<', '>Egzodz Launcher<'))
-g = rd('app/build.gradle').replace('"LeviLauncher Beta"', '"Egzodz Launcher Beta"')
+    wr(f, rd(f).replace('>LeviLauncher<', '>Larp Launcher<'))
+g = rd('app/build.gradle').replace('"LeviLauncher Beta"', '"Larp Launcher Beta"')
 
 # Discord SDK privado: sem o .aar o app nao compila. Troca por um stub (Discord fica desligado).
 aar = 'app/libs/discord_partner_sdk.aar'
@@ -54,11 +54,14 @@ if os.path.exists(f):
           .replace('name="surface_variant">#1A1A1A', 'name="surface_variant">#141D38'))
     wr(f, s)
 
+# cor de fundo do icone (precisa ser um recurso de cor, nao um hex solto)
+wr(R + '/values/egzodz_colors.xml', '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="egzodz_icon_bg">#060A16</color>\n</resources>\n')
+
 # icone adaptativo
 f = R + '/mipmap-anydpi-v26/ic_launcher.xml'
 if os.path.exists(f):
     s = rd(f)
-    s = (s.replace('@color/ic_launcher_adaptive_back', '#060A16')
+    s = (s.replace('@color/ic_launcher_adaptive_back', '@color/egzodz_icon_bg')
           .replace('<inset android:drawable="@drawable/ic_leaf_logo" android:inset="26.0%" />',
                    '<inset android:drawable="@drawable/ic_leaf_logo" android:inset="12.0%" />'))
     wr(f, s)
@@ -92,4 +95,4 @@ if os.path.exists(f):
     s2 = re.sub(r'getInt\(THEME_MODE_KEY, MODE_(FOLLOW_SYSTEM|DARK)\)', 'getInt(THEME_MODE_KEY, MODE_LIGHT)', s)
     if s2 == s: aviso('tema padrao nao alterado')
     wr(f, s2)
-print('Egzodz Launcher: marca aplicada')
+print('Larp Launcher: marca aplicada')
