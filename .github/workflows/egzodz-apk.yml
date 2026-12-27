@@ -1,0 +1,81 @@
+name: Egzodz Launcher APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: "recursive"
+
+      - name: Firebase placeholder
+        run: |
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {"project_number": "000000000000", "project_id": "egzodz-placeholder", "storage_bucket": "egzodz-placeholder.appspot.com"},
+            "client": [{
+              "client_info": {"mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                              "android_client_info": {"package_name": "org.levimc.launcher"}},
+              "oauth_client": [],
+              "api_key": [{"current_key": "AIzaSyCIOnlyPlaceholderKey"}],
+              "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Aplicar marca Egzodz
+        run: |
+          pip install pillow
+          python3 egzodz_brand.py
+
+      - name: Desligar upload do Crashlytics
+        run: |
+          sed -i 's/mappingFileUploadEnabled true/mappingFileUploadEnabled false/; s/nativeSymbolUploadEnabled true/nativeSymbolUploadEnabled false/' app/build.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Licenças e build-tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "build-tools;35.0.0"
+
+      - uses: xmake-io/github-action-setup-xmake@v1
+        with:
+          xmake-version: "2.9.9"
+
+      - uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r28c
+          link-to-sdk: true
+
+      - name: Chave do CurseForge
+        env:
+          CF_SECRET: ${{ secrets.CURSEFORGE_API_KEY }}
+        run: |
+          KEY='$2a$10$HMizFCKx6DnGV37qFGbjAeZdtFm5BpNxD/pBb3RH.9uPTgvU2aNUG'
+          if [ -n "$CF_SECRET" ]; then KEY="$CF_SECRET"; fi
+          echo "curseforge.api_key=$KEY" >> local.properties
+
+      - name: Compilar APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EgzodzLauncher-apk
+          path: app/build/outputs/apk/debug/*.apk
