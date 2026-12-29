@@ -66,27 +66,32 @@ if os.path.exists(f):
                    '<inset android:drawable="@drawable/ic_leaf_logo" android:inset="12.0%" />'))
     wr(f, s)
 
-# avatar na tela principal (nao derruba o build se o layout mudar)
-wr(R + '/drawable/bg_egzodz_avatar.xml', '''<?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="#141D38" />
-    <stroke android:width="2dp" android:color="#3B82F6" />
+# cartao principal com a foto de fundo (nao derruba o build se o layout mudar)
+os.makedirs(R + '/drawable-xxxhdpi', exist_ok=True)
+img.resize((512, 512), Image.LANCZOS).save(R + '/drawable-xxxhdpi/egzodz_hero.png')
+wr(R + '/drawable/egzodz_hero_overlay.xml', '''<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#CC080E20" android:endColor="#59080E20" />
 </shape>
 ''')
 f = R + '/layout/activity_main.xml'
 s = rd(f)
-i = s.find('android:id="@+id/minecraft_title_text"')
-j = s.rfind('<LinearLayout', 0, i) if i > 0 else -1
-if j > 0 and 'bg_egzodz_avatar' not in s:
-    ls = s.rfind('\n', 0, j) + 1
-    indent = s[ls:j]
-    av = (indent + '<ImageView android:layout_width="48dp" android:layout_height="48dp" '
-          'android:layout_marginEnd="12dp" android:background="@drawable/bg_egzodz_avatar" '
-          'android:clipToOutline="true" android:contentDescription="Egzodz" android:padding="2dp" '
-          'android:scaleType="centerCrop" android:src="@drawable/ic_leaf_logo" />\n')
-    wr(f, s[:ls] + av + s[ls:])
+tag = '<com.google.android.material.card.MaterialCardView android:id="@+id/main_card"'
+i = s.find(tag)
+if i < 0 or 'egzodz_hero' in s:
+    aviso('cartao principal nao alterado (layout diferente)')
 else:
-    aviso('avatar nao inserido (layout principal diferente)')
+    j = s.find('>', i) + 1
+    k = s.find('</com.google.android.material.card.MaterialCardView>', j)
+    bg = ('<ImageView android:layout_width="match_parent" android:layout_height="match_parent" '
+          'android:contentDescription="@null" android:importantForAccessibility="no" '
+          'android:scaleType="centerCrop" android:src="@drawable/egzodz_hero" />'
+          '<View android:layout_width="match_parent" android:layout_height="match_parent" '
+          'android:background="@drawable/egzodz_hero_overlay" />')
+    inner = s[j:k]
+    inner = re.sub(r'@color/(accent_text|text_primary)', '#FFFFFF', inner)
+    inner = inner.replace('@color/text_secondary', '#CBD5E6')
+    wr(f, s[:j] + bg + inner + s[k:])
 
 # tema branco por padrao (o usuario ainda pode mudar nos Ajustes do launcher)
 f = 'app/src/main/java/org/levimc/launcher/util/ThemeManager.java'
